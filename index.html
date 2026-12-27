@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#172733">
+<title>Зимний район — 1987</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b24;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+#view{position:fixed;inset:0}canvas{display:block}
+#top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.badge{background:#0b1722c9;border:1px solid #ffffff30;border-radius:10px;padding:8px 10px;font-size:12px;backdrop-filter:blur(6px);text-shadow:0 1px 2px #000}
+#cross{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#message{position:absolute;left:50%;top:63%;transform:translateX(-50%);max-width:84%;padding:10px 14px;border-radius:12px;background:#0b1722df;border:1px solid #ffffff30;text-align:center;font-size:14px;display:none}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:25px;width:132px;height:132px;border-radius:50%;background:#c9e5ef22;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#d9edf088;border:2px solid #fff9}
+#lookzone{position:absolute;right:0;top:15%;width:58%;height:60%;pointer-events:auto}
+.action{position:absolute;right:22px;bottom:28px;width:72px;height:72px;border-radius:50%;border:2px solid #fff9;background:#152b3bc9;color:white;font-size:12px;font-weight:bold;pointer-events:auto}
+#jump{right:104px;bottom:42px;width:55px;height:55px;font-size:11px}
+#menu{position:absolute;right:12px;top:62px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+.small{background:#0b1722d9;color:white;border:1px solid #ffffff44;border-radius:9px;padding:9px 11px;font-size:12px}
+#panel{position:absolute;inset:0;display:grid;place-items:center;background:#08131dcc;padding:20px}
+.card{width:min(480px,95vw);max-height:88vh;overflow:auto;background:#1a2c39;border:1px solid #ffffff35;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0009}
+h1{font-size:clamp(25px,6vw,38px);margin:0 0 8px}h2{margin:0 0 10px}p,li{color:#d4e0e7;line-height:1.45;font-size:14px}
+.primary{background:#dce9e9;color:#142532;border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:15px;width:100%;margin-top:8px}
+.row{display:flex;gap:8px}.row button{flex:1}
+#inventory{display:none;position:absolute;inset:0;background:#08131dcc;place-items:center;padding:20px}
+#inventory .card{width:min(400px,95vw)}
+@media(min-width:900px){#stick{width:145px;height:145px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="top">
+ <div class="badge" id="clock">Январь 1987 · 08:15</div>
+ <div class="badge" id="stats">−8°C · 120 руб. · Двор</div>
+</div>
+<div id="cross"></div><div id="message"></div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div id="lookzone"></div>
+ <button class="action" id="use">ОБЩАТЬСЯ</button>
+ <button class="action" id="jump">ПРЫЖОК</button>
+ <div id="menu"><button class="small" id="bag">КАРМАНЫ</button><button class="small" id="pause">ПАУЗА</button></div>
+</div>
+<div id="panel">
+ <div class="card">
+  <h1>ЗИМНИЙ РАЙОН — 1987</h1>
+  <p><b>Первая сборка · 3D от первого лица</b></p>
+  <p>Ты — пятнадцатилетний школьник. Морозное утро, панельные дома, гаражи, снег и обычная жизнь большого советского города.</p>
+  <ul><li>Слева — виртуальный джойстик.</li><li>Проводи пальцем по правой части экрана, чтобы осматриваться.</li><li>Подойди к человеку и нажми «Общаться».</li><li>Мир и прогресс сохраняются в браузере.</li></ul>
+  <p>Это первая техническая версия: один детализированный двор и базовые системы. Большой город, школа, квартиры, транспорт и остальные районы добавляются следующими этапами.</p>
+  <button class="primary" id="start">НАЧАТЬ ПРОГУЛКУ</button>
+ </div>
+</div>
+<div id="inventory"><div class="card"><h2>Карманы</h2><p id="items">Ключи от квартиры · Проездной · 12 рублей</p><button class="primary" id="closebag">ЗАКРЫТЬ</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const mount=document.querySelector('#view');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9eb7c6); scene.fog=new THREE.Fog(0x9eb7c6,28,105);
+const camera=new THREE.PerspectiveCamera(73,innerWidth/innerHeight,.1,150);
+camera.position.set(0,1.68,9);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35)); renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x59636a,1.65));
+const sun=new THREE.DirectionalLight(0xffe6c6,1.35); sun.position.set(-15,24,10); scene.add(sun);
+const mats={snow:new THREE.MeshLambertMaterial({color:0xd9e4e8}),road:new THREE.MeshLambertMaterial({color:0x56616a}),wall:new THREE.MeshLambertMaterial({color:0xb8a99a}),wall2:new THREE.MeshLambertMaterial({color:0x9ba9ad}),brick:new THREE.MeshLambertMaterial({color:0x927c70}),roof:new THREE.MeshLambertMaterial({color:0xe5e9e9}),dark:new THREE.MeshLambertMaterial({color:0x35434a}),wood:new THREE.MeshLambertMaterial({color:0x765b43}),metal:new THREE.MeshLambertMaterial({color:0x56636a}),yellow:new THREE.MeshLambertMaterial({color:0xe4c58a}),glass:new THREE.MeshLambertMaterial({color:0x536d7a}),red:new THREE.MeshLambertMaterial({color:0x8a3731}),green:new THREE.MeshLambertMaterial({color:0x536b54})};
+function box(x,y,z,sx,sy,sz,mat, parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);parent.add(m);return m}
+function cylinder(x,y,z,r,h,mat,parent=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),mat);m.position.set(x,y,z);parent.add(m);return m}
+box(0,-.18,0,100,.35,100,mats.snow);
+box(0,.015,0,12,.06,100,mats.road);
+for(let z=-40;z<45;z+=8){box(-8,.01,z,4,.09,7,mats.road);box(8,.01,z,4,.09,7,mats.road)}
+// Soviet panel blocks around courtyard
+function building(x,z,w,d,h,mat,sign){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(0,h/2,0,w,h,d,mat,g);box(0,h+.13,0,w+.3,.28,d+.3,mats.roof,g);
+ // repeating windows and balconies
+ for(let y=1.6;y<h-1;y+=2.35) for(let xx=-w/2+1.5;xx<w/2-1;xx+=2.6){
+  box(xx,y,d/2+.035,1.05,1.25,.09,mats.glass,g);
+  box(xx,y-.72,d/2+.1,1.2,.12,.22,mats.dark,g);
+  if((Math.floor(xx*10)+Math.floor(y*10))%3===0) box(xx,y+.72,d/2+.11,1.18,.08,.2,mats.dark,g);
+ }
+ box(0,1.05,d/2+.08,1.45,2.1,.18,mats.dark,g);
+ box(0,h+.31,0,w*.35,.12,d*.3,mats.snow,g);
+ if(sign){const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const c=canvas.getContext('2d');c.fillStyle='#263a42';c.fillRect(0,0,256,64);c.fillStyle='#f0e5c7';c.font='bold 34px Arial';c.textAlign='center';c.fillText(sign,128,44);const tex=new THREE.CanvasTexture(canvas);const sm=new THREE.MeshBasicMaterial({map:tex});const s=box(0,2.6,d/2+.15,2,.48,.06,sm,g);}
+}
+building(-18,-18,18,8,15,mats.wall2,'УЛИЦА МИРА');
+building(18,-23,18,9,20,mats.wall,'УКК');
+building(-19,18,17,8,12,mats.brick,'ТК');
+building(19,18,18,8,15,mats.wall2,'1987');
+// garages
+for(let i=0;i<7;i++){let x=-13+i*4.2;box(x,1.35,-3,3.8,2.7,4.2,mats.metal);box(x,1.15,-.86,2.7,2.2,.12,mats.dark);box(x,2.85,-3,3.9,.18,4.3,mats.snow);if(i%2===0)box(x,2.5,-.77,1.2,.25,.06,mats.yellow)}
+// road-side parked Soviet cars
+function car(x,z,color){const g=new THREE.Group();g.position.set(x,.35,z);scene.add(g);let body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.72,4.2),new THREE.MeshLambertMaterial({color}));body.position.y=.35;g.add(body);let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.75,2),new THREE.MeshLambertMaterial({color:0x43535c}));cabin.position.set(0,1.02,-.25);g.add(cabin);for(let wx of [-1.12,1.12])for(let wz of [-1.35,1.35]){let w=cylinder(wx,.05,wz,.38,.2,mats.dark,g);w.rotation.z=Math.PI/2}box(0,1.45,-.25,1.85,.1,2.1,mats.snow,g);return g}
+car(-8,13,0x8a4436);car(8,-13,0x405e69);car(13,5,0x8d8d78);
+// lamp posts
+for(let x of [-10,10]){cylinder(x,3,-7,.09,6,mats.dark);cylinder(x,6,-7,.42,.18,mats.yellow)}
+// trees with snow
+for(let i=0;i<18;i++){let x=(i%2?1:-1)*(12+(i%4)*2),z=-35+Math.floor(i/2)*8;cylinder(x,1.1,z,.23,2.2,mats.wood);for(let j=0;j<3;j++){let cone=new THREE.Mesh(new THREE.ConeGeometry(1.65-j*.35,2.5,7),mats.green);cone.position.set(x,2.6+j*1.25,z);scene.add(cone);let cap=new THREE.Mesh(new THREE.ConeGeometry(1.58-j*.35,2.45,7),mats.roof);cap.position.set(x,2.72+j*1.25,z);scene.add(cap)}}
+// benches, fence, bins
+for(let x of [-6,6]){box(x,.55,2,2.6,.18,.65,mats.wood);for(let dx of [-.9,.9])box(x+dx,.28,2,.12,.55,.12,mats.dark)}
+for(let z=-5;z<10;z+=2.5){cylinder(-11,.65,z,.07,1.3,mats.dark)}
+box(11,.6,8,.9,1.2,.9,mats.green);box(11,1.23,8,1,.12,1,mats.dark);
+// snow particles pooled
+const snowCount=850, positions=new Float32Array(snowCount*3), speeds=[];
+for(let i=0;i<snowCount;i++){positions[i*3]=(Math.random()-.5)*65;positions[i*3+1]=Math.random()*22;positions[i*3+2]=(Math.random()-.5)*65;speeds.push(.8+Math.random()*1.5)}
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+const flakes=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffffff,size:.075,transparent:true,opacity:.8}));scene.add(flakes);
+// NPCs
+const npcData=[
+ {name:'Серёга',x:-3,z:-1,shirt:0x354f65,line:'Здорово! Мороз сегодня — будь здоров. Мы тут после школы обычно собираемся.'},
+ {name:'Тётя Зина',x:5,z:4,shirt:0x765044,line:'Опять снегу намело… Дворнику одному не справиться.'},
+ {name:'Петрович',x:-8,z:7,shirt:0x59634a,line:'Автобус на центральную улицу скоро должен подойти.'},
+ {name:'Лена',x:3,z:-8,shirt:0x794b68,line:'Привет! Ты новенький во дворе? Меня Лена зовут.'}
+];
+const npcs=[];
+for(const n of npcData){let g=new THREE.Group();g.position.set(n.x,0,n.z);scene.add(g);cylinder(0,.9,0,.28,1.25,new THREE.MeshLambertMaterial({color:n.shirt}),g);let head=new THREE.Mesh(new THREE.SphereGeometry(.23,8,7),new THREE.MeshLambertMaterial({color:0xd5b18e}));head.position.y=1.7;g.add(head);let hat=new THREE.Mesh(new THREE.SphereGeometry(.24,8,5),mats.dark);hat.scale.y=.45;hat.position.y=1.88;g.add(hat);npcs.push({...n,group:g})}
+let player={x:0,z:10,yaw:0,pitch:0,money:12,rep:0,day:1,hour:8,minute:15};
+const saved=localStorage.getItem('zr1987save');if(saved){try{let s=JSON.parse(saved);Object.assign(player,s);camera.position.set(player.x,1.68,player.z)}catch{}}
+camera.position.set(player.x,1.68,player.z);
+let move={x:0,y:0},look=null,started=false,last=performance.now(),messageTimer=0;
+function say(t){const el=document.querySelector('#message');el.textContent=t;el.style.display='block';messageTimer=performance.now()+3600}
+function interact(){let best=null,dist=3.2;for(const n of npcs){let d=Math.hypot(n.x-player.x,n.z-player.z);if(d<dist){dist=d;best=n}}if(best){say(best.name+': «'+best.line+'»');player.rep=Math.min(100,player.rep+1)}else say('Поблизости никого нет. Подойди к жителю поближе.')}
+document.querySelector('#use').onclick=interact;
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);updateStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.buttons)updateStick(e)});
+stick.addEventListener('pointerup',()=>{move={x:0,y:0};nub.style.transform='translate(0,0)'});
+function updateStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,54/(len||1));move={x:dx*k/54,y:dy*k/54};nub.style.transform=`translate(${move.x*36}px,${move.y*36}px)`}
+const lookzone=document.querySelector('#lookzone');
+lookzone.addEventListener('pointerdown',e=>{look={id:e.pointerId,x:e.clientX,y:e.clientY};lookzone.setPointerCapture(e.pointerId)});
+lookzone.addEventListener('pointermove',e=>{if(!look||look.id!==e.pointerId)return;let dx=e.clientX-look.x,dy=e.clientY-look.y;player.yaw-=dx*.004;player.pitch=Math.max(-.55,Math.min(.55,player.pitch-dy*.003));look.x=e.clientX;look.y=e.clientY;});
+lookzone.addEventListener('pointerup',()=>look=null);
+document.querySelector('#jump').onclick=()=>say('Снег мягко хрустит под ногами.');
+document.querySelector('#bag').onclick=()=>document.querySelector('#inventory').style.display='grid';
+document.querySelector('#closebag').onclick=()=>document.querySelector('#inventory').style.display='none';
+document.querySelector('#pause').onclick=()=>say('Пауза. Нажми «Продолжить прогулку» в меню браузера, чтобы вернуться.');
+document.querySelector('#start').onclick=()=>{document.querySelector('#panel').style.display='none';started=true;say('Январское утро. Пора осмотреть двор.')};
+window.addEventListener('keydown',e=>{if(e.key==='w'||e.key==='ArrowUp')move.y=-1;if(e.key==='s'||e.key==='ArrowDown')move.y=1;if(e.key==='a'||e.key==='ArrowLeft')move.x=-1;if(e.key==='d'||e.key==='ArrowRight')move.x=1;if(e.key==='e')interact()});
+window.addEventListener('keyup',e=>{if(['w','s','ArrowUp','ArrowDown'].includes(e.key))move.y=0;if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))move.x=0});
+function tick(now){requestAnimationFrame(tick);let dt=Math.min(.04,(now-last)/1000);last=now;
+ if(started){let forward=-move.y,right=move.x, speed=4.2;let dx=(Math.sin(player.yaw)*forward+Math.cos(player.yaw)*right)*speed*dt;let dz=(Math.cos(player.yaw)*forward-Math.sin(player.yaw)*right)*speed*dt;player.x=Math.max(-29,Math.min(29,player.x+dx));player.z=Math.max(-43,Math.min(43,player.z+dz));camera.position.set(player.x,1.68,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ player.minute+=dt*2.2;if(player.minute>=60){player.minute=0;player.hour++;if(player.hour>=24){player.hour=0;player.day++}}}
+ const p=flakes.geometry.attributes.position;for(let i=0;i<snowCount;i++){let y=p.getY(i)-speeds[i]*dt;if(y<0)y=22;p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(now*.0003+i)*dt*.12)}p.needsUpdate=true;
+ document.querySelector('#clock').textContent=`Январь 1987 · день ${player.day} · ${String(player.hour).padStart(2,'0')}:${String(Math.floor(player.minute)).padStart(2,'0')}`;
+ document.querySelector('#stats').textContent=`−8°C · ${player.money} руб. · знакомство ${player.rep}`;
+ if(messageTimer&&now>messageTimer){document.querySelector('#message').style.display='none';messageTimer=0}
+ renderer.render(scene,camera);
+ if(Math.floor(now/5000)!==Math.floor((now-dt*1000)/5000))localStorage.setItem('zr1987save',JSON.stringify(player));
+}
+requestAnimationFrame(tick);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});
+if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
